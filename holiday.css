@@ -1,0 +1,77 @@
+.holiday-tree {
+  position: fixed;
+  z-index: 8;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  text-decoration: none;
+  border-radius: 12px;
+}
+.holiday-tree img {
+  width: clamp(68px, 7vw, 88px);
+  display: block;
+  transform-origin: 50% 94%;
+  animation: holiday-sway 5s ease-in-out infinite;
+  filter: drop-shadow(0 2px 4px #0005);
+}
+.holiday-tree span {
+  z-index: 1;
+  margin-top: -14px;
+  transform: rotate(-4deg);
+  padding: 4px 10px;
+  border: 1px solid #ffffff38;
+  border-radius: 20px;
+  background: #24201e;
+  color: #fff8f1;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.holiday-tree:focus-visible { outline: 3px solid #ff9a56; outline-offset: 3px; }
+@keyframes holiday-sway {
+  0%, 100% { transform: perspective(350px) rotateY(0) rotate(0); }
+  25% { transform: perspective(350px) rotateY(6deg) rotate(2.4deg); }
+  75% { transform: perspective(350px) rotateY(-6deg) rotate(-2.4deg); }
+}
+@media (max-width: 900px) {
+
+  .holiday-tree img { width: 64px; }
+  .holiday-tree { right: 7px; bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-tree img { animation: none; }
+}
+#nav-start { isolation: isolate; }
+.hero-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  animation: snow-arrives 1.8s ease-out both;
+}
+.hero-snow i {
+  position: absolute;
+  top: -20px;
+  left: var(--x);
+  color: #ebf2fa;
+  opacity: var(--alpha);
+  font: normal var(--size)/1 "Segoe UI Symbol", sans-serif;
+  animation: snow-falls var(--duration) linear infinite;
+  animation-delay: var(--delay);
+}
+.hero-snow[data-paused] i { animation-play-state: paused; }
+@keyframes snow-arrives { from { opacity: 0; } to { opacity: 1; } }
+@keyframes snow-falls {
+  from { transform: translate(0, 0) rotate(var(--angle)); }
+  50% { transform: translate(var(--drift), calc(50cqh + 20px)) rotate(calc(var(--angle) + 35deg)); }
+  to { transform: translate(3px, calc(100cqh + 40px)) rotate(calc(var(--angle) + 85deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-snow { display: none; }
+}
+
