@@ -9,7 +9,7 @@
   border-radius: 12px;
 }
 .holiday-tree img {
-  width: clamp(68px, 7vw, 88px);
+  width: clamp(136px, 14vw, 176px);
   display: block;
   transform-origin: 50% 94%;
   animation: holiday-sway 5s ease-in-out infinite;
@@ -17,15 +17,15 @@
 }
 .holiday-tree span {
   z-index: 1;
-  margin-top: -14px;
+  margin-top: -24px;
   transform: rotate(-4deg);
-  padding: 4px 10px;
+  padding: 6px 15px;
   border: 1px solid #ffffff38;
   border-radius: 20px;
   background: #24201e;
   color: #fff8f1;
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -38,7 +38,7 @@
 }
 @media (max-width: 900px) {
 
-  .holiday-tree img { width: 64px; }
+  .holiday-tree img { width: 128px; }
   .holiday-tree { right: 7px; bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
