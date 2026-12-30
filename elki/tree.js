@@ -37,6 +37,13 @@ function snapshot(){
       {key:'mixed',status:'ready',items:items.slice(7),appearance}
     ]};
 }
+// Short texture keys keep atlas comparisons independent of the encoded photo size.
+function textureUrl(canvas){
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
+    if(blob)resolve(URL.createObjectURL(blob));
+    else reject(new Error('Could not encode the ornament texture'));
+  },'image/png'));
+}
 async function decorate(entry){
   const picture=new Image();
   picture.src=entry.photo;
@@ -81,7 +88,7 @@ async function decorate(entry){
       }
     }
   }
-  return canvas.toDataURL();
+  return textureUrl(canvas);
 }
 async function updateTree(){
   for(const entry of entries.values())if(!painted.has(entry.id))painted.set(entry.id,await decorate(entry));
@@ -186,51 +193,66 @@ $('upload-form').onsubmit=e=>{
   }catch{failed();}
 };
 function openCollection(){
-  try{
-    const request=indexedDB.open('b5a-holiday-tree',3);
-    request.onupgradeneeded=event=>{
-      const store=event.oldVersion===0
-        ? request.result.createObjectStore('photos',{keyPath:'id'})
-        : request.transaction.objectStore('photos');
-      if(event.oldVersion===1)store.clear();
-      for(const {id,photo,signature} of demoTreePhotos){
-        const lookup=store.get(id);
-        lookup.onsuccess=()=>{
-          const current=lookup.result;
-          if(!current)store.add({id,photo,signature});
-          else if(current.photo===photo)store.put({...current,signature});
+  return new Promise(resolve=>{
+    try{
+      const request=indexedDB.open('b5a-holiday-tree',3);
+      request.onupgradeneeded=event=>{
+        const store=event.oldVersion===0
+          ? request.result.createObjectStore('photos',{keyPath:'id'})
+          : request.transaction.objectStore('photos');
+        if(event.oldVersion===1)store.clear();
+        for(const {id,photo,signature} of demoTreePhotos){
+          const lookup=store.get(id);
+          lookup.onsuccess=()=>{
+            const current=lookup.result;
+            if(!current)store.add({id,photo,signature});
+            else if(current.photo===photo)store.put({...current,signature});
+          };
+        }
+      };
+      request.onerror=()=>resolve();
+      request.onblocked=()=>{
+        scene.dataset.storageBlocked='true';
+        resolve();
+        $('scene-status').hidden=false;
+        $('scene-status').textContent='Закройте другие вкладки с ёлкой, чтобы обновить фотографии.';
+      };
+      request.onsuccess=()=>{
+        delete scene.dataset.storageBlocked;
+        database=request.result;
+        database.onversionchange=()=>database.close();
+
+        const all=database.transaction('photos').objectStore('photos').getAll();
+        all.onerror=()=>resolve();
+        all.onsuccess=async()=>{
+          for(const entry of all.result)entries.set(entry.id,entry);
+          storageReady=true;
+          try{await updateTree();}catch(error){reportError(error);}finally{resolve();}
+          refreshForm();
+          if($('editor').open)$('status').textContent='';
+          if(scene.classList.contains('tree-ready'))$('scene-status').hidden=true;
         };
-      }
-    };
-    request.onblocked=()=>{
-      $('scene-status').hidden=false;
-      $('scene-status').textContent='Закройте другие вкладки с ёлкой, чтобы обновить фотографии.';
-    };
-    request.onsuccess=()=>{
-      database=request.result;
-      database.onversionchange=()=>database.close();
-      if(renderer)$('scene-status').hidden=true;
-      const all=database.transaction('photos').objectStore('photos').getAll();
-      all.onsuccess=()=>{for(const entry of all.result)entries.set(entry.id,entry);storageReady=true;updateTree();refreshForm();if($('editor').open)$('status').textContent='';};
-    };
-  }catch{storageReady=false;}
+      };
+    }catch{storageReady=false;resolve();}
+  });
 }
 
 async function startTree(){
 try{
-  treeAssets=await classicFoliage(graphics['b5a-classic.webp']);
-  await Promise.all(slotShapes.map(async key=>{
+  [treeAssets]=await Promise.all([classicFoliage(graphics['b5a-classic.webp']),openCollection(), ...slotShapes.map(async key=>{
     const canvas=await amberOrnament(holidayMaterials[key+'.png']);
-    emptyImage[key]=canvas.toDataURL();
-  }));
-  openCollection();
+    emptyImage[key]=await textureUrl(canvas);
+  })]);
   renderer=window.mountYandexTree(scene,snapshot(),{
     platform:matchMedia('(pointer:coarse)').matches?'touch':'desktop',
     reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,soundEnabled:false,
     onActivate:activate,onFrame:syncTargets,onError:reportError
   });
   renderer.ready.then(()=>{
-    $('scene-status').hidden=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      scene.classList.add('tree-ready');
+      $('scene-status').hidden=!scene.dataset.storageBlocked;
+    }));
   }).catch(reportError);
 }catch(error){reportError(error);}
 

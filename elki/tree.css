@@ -45,7 +45,9 @@ header[data-dark-header]{background:#191b20ed}
 body{overflow:hidden}
 .night-sky{background:#0a1226 url(scene-background.webp) center/auto 180%}
 #scene{height:calc(100dvh - var(--header-height));width:100%;margin:0;touch-action:none;overflow:hidden;position:relative}
-#scene canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+#scene canvas[data-elka-renderer]{position:absolute;inset:0;display:block;width:100%;height:100%}
+#scene:not(.tree-ready)>:not(#scene-status){visibility:hidden}
+#scene:not(.tree-ready){background:#101010}
 #targets{position:absolute;inset:0;pointer-events:none;z-index:2}
 #targets button{position:absolute;pointer-events:none;background:transparent;border:0;border-radius:40%}
 #targets button:focus-visible{outline:2px solid white}

@@ -35,9 +35,13 @@ function layeredSpruce(tier,Geometry,Attribute,isCrownTip){
     colors.set([.65,.78,.72],outer.length+i);
   }
   for(const start of [0,count]){
-    for(let row=0;row<tier.rows;row++)for(let col=0;col<tier.columns;col++){
-      const a=start+row*(tier.columns+1)+col,b=a+tier.columns+1;
-      indices.push(a,b,a+1,a+1,b,b+1);
+    // The canopy silhouette needs its full angular resolution; the hidden
+    // underlayer can use wider strips. Needle detail comes from the texture.
+    const stride=tier.columns+1,step=start===0?1:2;
+    for(let row=0;row<tier.rows;row+=2)for(let col=0;col<tier.columns;col+=step){
+      const a=start+row*stride+col,b=start+Math.min(row+2,tier.rows)*stride+col;
+      const span=Math.min(step,tier.columns-col);
+      indices.push(a,b,a+span,a+span,b,b+span);
     }
   }
   const tipLight=new Float32Array(count*2);
